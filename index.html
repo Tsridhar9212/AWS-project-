@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lens Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#14122b;--card:#1f1c3d;--text:#f3f0ff;--mute:#a9a3d1;--a:#ffb347;--b:#5ee7df}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;overflow-x:hidden}
+#glow{position:fixed;width:420px;height:420px;border-radius:50%;pointer-events:none;z-index:0;
+ background:radial-gradient(circle,rgba(94,231,223,.22),transparent 65%);transform:translate(-50%,-50%);left:50%;top:30%}
+header{position:relative;z-index:1;text-align:center;padding:90px 20px 40px}
+h1{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(2.6rem,9vw,6rem);line-height:1;
+ background:linear-gradient(90deg,var(--a),var(--b),var(--a));background-size:200% auto;
+ -webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}
+@keyframes flow{to{background-position:200% center}}
+header p{color:var(--mute);margin-top:14px;font-size:1.1rem}
+.filters{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px 16px 30px}
+.filters button{font:500 1rem 'DM Sans',sans-serif;color:var(--text);background:var(--card);border:1px solid #3a3566;
+ padding:10px 20px;border-radius:999px;cursor:pointer;transition:.25s}
+.filters button:hover{transform:translateY(-3px);border-color:var(--b)}
+.filters button.on{background:var(--a);color:#2a1b00;border-color:var(--a)}
+.count{position:relative;z-index:1;text-align:center;color:var(--mute);margin-bottom:20px}
+.grid{position:relative;z-index:1;max-width:1200px;margin:auto;padding:0 18px 80px;
+ display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;perspective:1000px}
+.card{position:relative;height:300px;border-radius:18px;overflow:hidden;background:var(--card);cursor:pointer;
+ transition:transform .25s ease,opacity .4s,box-shadow .3s;transform-style:preserve-3d;animation:pop .6s both}
+.card:nth-child(3n+1){height:360px}
+@keyframes pop{from{opacity:0;transform:translateY(40px) scale(.9)}}
+.card img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.card:hover{box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card:hover img{transform:scale(1.12)}
+.card .cap{position:absolute;inset:auto 0 0 0;padding:40px 16px 14px;
+ background:linear-gradient(transparent,rgba(10,8,30,.9));transform:translateY(60%);transition:.35s}
+.card:hover .cap{transform:none}
+.cap b{font-family:'Syne',sans-serif;font-size:1.15rem;display:block}
+.cap span{color:var(--b);font-size:.9rem}
+.heart{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;font-size:1.2rem;
+ background:rgba(20,18,43,.65);color:#fff;cursor:pointer;transition:.2s;z-index:2}
+.heart:hover{transform:scale(1.2)}
+.heart.liked{color:#ff5d8f;animation:beat .4s}
+@keyframes beat{50%{transform:scale(1.5)}}
+.hide{display:none}
+#lb{position:fixed;inset:0;background:rgba(10,8,28,.93);z-index:10;display:none;align-items:center;justify-content:center;flex-direction:column;padding:20px}
+#lb.open{display:flex;animation:fade .3s}
+@keyframes fade{from{opacity:0}}
+#lb img{max-width:92vw;max-height:72vh;border-radius:14px;box-shadow:0 20px 60px #000;animation:zoom .4s}
+@keyframes zoom{from{transform:scale(.85);opacity:0}}
+#lb h2{font-family:'Syne',sans-serif;margin-top:16px}
+#lb p{color:var(--b);margin-top:4px}
+.nav{position:absolute;top:50%;font-size:2.2rem;background:none;border:0;color:#fff;cursor:pointer;padding:16px;transition:.2s}
+.nav:hover{color:var(--a);transform:scale(1.25)}
+#prev{left:8px}#next{right:8px}
+#close{position:absolute;top:14px;right:20px;font-size:2rem;background:none;border:0;color:#fff;cursor:pointer}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="glow"></div>
+<header>
+  <h1>Lens Gallery</h1>
+  <p>Animals, architecture, cars and nature in 10 photos</p>
+</header>
+<div class="filters" id="filters"></div>
+<div class="count" id="count"></div>
+<main class="grid" id="grid"></main>
+
+<div id="lb">
+  <button id="close" aria-label="Close">&times;</button>
+  <button class="nav" id="prev" aria-label="Previous">&#10094;</button>
+  <img id="lbimg" alt="">
+  <h2 id="lbt"></h2><p id="lbc"></p>
+  <button class="nav" id="next" aria-label="Next">&#10095;</button>
+</div>
+
+<script>
+const photos=[
+ {t:"Wild Animal 1",c:"Animals",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/animal+1.webp"},
+ {t:"Wild Animal 2",c:"Animals",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/animal+2.jfif"},
+ {t:"Wild Animal 3",c:"Animals",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/animal+3.jfif"},
+ {t:"Architecture 1",c:"Architecture",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/archi+1.jfif"},
+ {t:"Architecture 2",c:"Architecture",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/archi+2.jfif"},
+ {t:"Car 1",c:"Cars",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/car+1.jfif"},
+ {t:"Car 2",c:"Cars",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/car+2.jfif"},
+ {t:"Car 3",c:"Cars",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/car+3.jfif"},
+ {t:"Nature 1",c:"Nature",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/nature+2.jfif"},
+ {t:"Nature 2",c:"Nature",src:"https://project-website-aws.s3.ap-south-1.amazonaws.com/nature+3.jfif"}
+];
+const grid=document.getElementById('grid'),filters=document.getElementById('filters'),count=document.getElementById('count');
+let view=[],cur=0;
+
+// Build cards
+photos.forEach((p,i)=>{
+  const d=document.createElement('div');d.className='card';d.dataset.cat=p.c;d.style.animationDelay=i*70+'ms';
+  d.innerHTML=`<img src="${p.src}" alt="${p.t}" loading="lazy" onerror="this.style.display='none'">
+  <button class="heart" aria-label="Like">&#9825;</button>
+  <div class="cap"><b>${p.t}</b><span>${p.c}</span></div>`;
+  d.querySelector('.heart').onclick=e=>{e.stopPropagation();const h=e.currentTarget;h.classList.toggle('liked');h.innerHTML=h.classList.contains('liked')?'&#9829;':'&#9825;'};
+  d.onclick=()=>openLB(p);
+  // 3D tilt
+  d.onmousemove=e=>{const r=d.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+    d.style.transform=`rotateY(${x*14}deg) rotateX(${-y*14}deg) scale(1.03)`};
+  d.onmouseleave=()=>d.style.transform='';
+  grid.appendChild(d);p.el=d;
+});
+
+// Filters
+['All',...new Set(photos.map(p=>p.c))].forEach((c,i)=>{
+  const b=document.createElement('button');b.textContent=c;if(!i)b.classList.add('on');
+  b.onclick=()=>{filters.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');filter(c)};
+  filters.appendChild(b);
+});
+function filter(c){
+  view=photos.filter(p=>c==='All'||p.c===c);
+  photos.forEach(p=>{const show=view.includes(p);p.el.classList.toggle('hide',!show);
+    if(show){p.el.style.animation='none';p.el.offsetHeight;p.el.style.animation='';}});
+  count.textContent=`Showing ${view.length} of ${photos.length} images`;
+}
+filter('All');
+
+// Lightbox
+const lb=document.getElementById('lb'),img=document.getElementById('lbimg');
+function show(){const p=view[cur];img.style.animation='none';img.offsetHeight;img.style.animation='';
+  img.src=p.src;img.alt=p.t;lbt.textContent=p.t;lbc.textContent=p.c+' ('+(cur+1)+'/'+view.length+')'}
+function openLB(p){cur=view.indexOf(p);show();lb.classList.add('open')}
+function step(n){cur=(cur+n+view.length)%view.length;show()}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);close.onclick=()=>lb.classList.remove('open');
+lb.onclick=e=>{if(e.target===lb)lb.classList.remove('open')};
+document.addEventListener('keydown',e=>{if(!lb.classList.contains('open'))return;
+  if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Escape')lb.classList.remove('open')});
+
+// Cursor glow
+const glow=document.getElementById('glow');
+document.addEventListener('mousemove',e=>{glow.style.left=e.clientX+'px';glow.style.top=e.clientY+'px'});
+</script>
+</body>
+</html>
